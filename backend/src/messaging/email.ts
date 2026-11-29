@@ -89,6 +89,18 @@ export function emailRouter(pool:pg.Pool,config:Config){
       res.locals.identity=identity;next();
     })().catch(next);
   };
+  router.get('/usage',async(req,res)=>{
+    const auth=req.get('Authorization')??'';
+    const identity=await authenticateKey(pool,auth.startsWith('Bearer ')?auth.slice(7):undefined,'usage:read');
+    await enforceApiRate(pool,identity);
+    const result=await pool.query(`SELECT
+      count(*) FILTER (WHERE created_at >= (date_trunc('day',now() AT TIME ZONE 'Africa/Addis_Ababa') AT TIME ZONE 'Africa/Addis_Ababa'))::int AS today,
+      count(*) FILTER (WHERE created_at >= now()-interval '30 days')::int AS last_30_days,
+      count(*) FILTER (WHERE delivery_status='sent' AND created_at >= now()-interval '30 days')::int AS sent_30_days,
+      count(*) FILTER (WHERE delivery_status='failed' AND created_at >= now()-interval '30 days')::int AS failed_30_days
+      FROM ethiosms.email_verifications WHERE tenant_id=$1 AND application_id=$2`,[identity.tenant_id,identity.application_id]);
+    res.json(result.rows[0]);
+  });
   router.post('/send',guard('email:send'),express.json({limit:'4kb'}),async(req,res)=>{
     if(!req.is('application/json'))throw new AccessError(415,'Content-Type must be application/json');
     const identity=res.locals.identity as ApiIdentity,to=typeof req.body?.to==='string'?req.body.to.trim().toLowerCase():'',purpose=req.body?.purpose,key=req.get('Idempotency-Key');
