@@ -16,7 +16,7 @@ export async function maintain(pool:pg.Pool){
   await client.query("DELETE FROM ethiosms.setup_tokens WHERE token_hash IN (SELECT token_hash FROM ethiosms.setup_tokens WHERE expires_at<now() OR consumed_at<now()-interval '24 hours' LIMIT 1000)");
   for(const table of ['auth_limits','api_rate_limits'])await client.query(`DELETE FROM ethiosms.${table} WHERE ctid IN (SELECT ctid FROM ethiosms.${table} WHERE bucket<now()-interval '1 day' LIMIT 1000)`);
   await client.query("DELETE FROM ethiosms.otp_challenges WHERE id IN (SELECT id FROM ethiosms.otp_challenges WHERE expires_at<now()-$1::int*interval '1 hour' LIMIT 1000)",[settings.otp_retention_hours]);
-  await client.query("DELETE FROM ethiosms.email_verifications WHERE id IN (SELECT id FROM ethiosms.email_verifications WHERE expires_at<now()-$1::int*interval '1 hour' LIMIT 1000)",[settings.otp_retention_hours]);
+  await client.query("DELETE FROM ethiosms.email_verifications WHERE id IN (SELECT id FROM ethiosms.email_verifications WHERE expires_at<now()-interval '30 days' LIMIT 1000)");
   const jobs=(await client.query(`SELECT j.id FROM ethiosms.message_jobs j WHERE j.created_at<now()-$1::int*interval '1 day'
     AND NOT EXISTS(SELECT 1 FROM ethiosms.message_recipients r WHERE r.job_id=j.id AND (r.status NOT IN ('sent','delivered','failed','expired','unknown','cancelled') OR (NOT r.usage_settled AND EXISTS(SELECT 1 FROM ethiosms.usage_reservations v WHERE v.job_id=j.id))))
     ORDER BY j.created_at LIMIT 50 FOR UPDATE OF j SKIP LOCKED`,[settings.message_retention_days])).rows;
