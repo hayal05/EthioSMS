@@ -103,6 +103,7 @@ export function emailRouter(pool:pg.Pool,config:Config){
   });
   router.post('/send',guard('email:send'),express.json({limit:'4kb'}),async(req,res)=>{
     if(!req.is('application/json'))throw new AccessError(415,'Content-Type must be application/json');
+    if(!req.body||typeof req.body!=='object'||Array.isArray(req.body)||Object.keys(req.body).some(field=>!['to','purpose'].includes(field)))throw new AccessError(400,'Unsupported email verification fields');
     const identity=res.locals.identity as ApiIdentity,to=typeof req.body?.to==='string'?req.body.to.trim().toLowerCase():'',purpose=req.body?.purpose,key=req.get('Idempotency-Key');
     if(!emailValid(to)||!purposeValid(purpose)||!key||!/^[A-Za-z0-9._:-]{1,128}$/.test(key))throw new AccessError(400,'Valid email, purpose and Idempotency-Key required');
     const fingerprint=createHmac('sha256',Buffer.from(config.otpSecret!,'hex')).update(JSON.stringify({to,purpose})).digest('hex');
@@ -133,6 +134,7 @@ export function emailRouter(pool:pg.Pool,config:Config){
   });
   router.post('/verify',guard('email:verify'),express.json({limit:'4kb'}),async(req,res)=>{
     if(!req.is('application/json'))throw new AccessError(415,'Content-Type must be application/json');
+    if(!req.body||typeof req.body!=='object'||Array.isArray(req.body)||Object.keys(req.body).some(field=>!['verificationId','purpose','code'].includes(field)))throw new AccessError(400,'Unsupported verification fields');
     const identity=res.locals.identity as ApiIdentity,id=req.body?.verificationId,purpose=req.body?.purpose,code=req.body?.code;
     if(!uuid(id)||!purposeValid(purpose)||typeof code!=='string'||!/^\d{6}$/.test(code))throw new AccessError(400,'Valid verification ID, purpose and six-digit code required');
     const verified=await transaction(pool,async client=>{
