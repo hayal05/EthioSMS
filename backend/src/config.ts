@@ -69,7 +69,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const emailSmtpPort=Number(env.EMAIL_SMTP_PORT??587);
   if(!Number.isInteger(emailSmtpPort)||emailSmtpPort<1||emailSmtpPort>65535)throw new Error('Invalid EMAIL_SMTP_PORT');
   if(env.EMAIL_SMTP_HOST&&!/^[a-zA-Z0-9.-]{1,253}$/.test(env.EMAIL_SMTP_HOST))throw new Error('Invalid EMAIL_SMTP_HOST');
-  if(env.EMAIL_FROM&&!/^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$/.test(env.EMAIL_FROM))throw new Error('Invalid EMAIL_FROM');
+  if(env.EMAIL_FROM&&!/^[^\s@<>]+@[^\s@<>]+\\.[^\s@<>]+$/.test(env.EMAIL_FROM))throw new Error('Invalid EMAIL_FROM');
   const token = env.READINESS_TOKEN;
   if (token && (token.length < 32 || token.trim() !== token || /\s/.test(token))) throw new Error('READINESS_TOKEN must be at least 32 characters without whitespace');
   if (nodeEnv === 'production' && !token) throw new Error('READINESS_TOKEN is required in production');
