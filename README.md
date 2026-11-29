@@ -28,10 +28,11 @@ npm start
 Open http://localhost:3000. Without a database, the public shell and liveness work but account/message features are unavailable. For a functional mock pilot, configure a private DATABASE_URL and independent random hexadecimal PAYLOAD_ENCRYPTION_KEY and OTP_SECRET in .env, then:
 
 ```sh
-npm run db:migrate
 npm run build
 npm start
 ```
+
+The start command applies any pending checksummed database migrations automatically before starting the API. It is safe to run on restarts; already-applied migrations are skipped. Keep database backups before deploying schema changes.
 
 On an empty installation, open the website and create the master admin with **email, password and confirm password**. The first account is automatically the master admin and is signed in immediately. After the first admin is created, anyone can select **Create an account** on the sign-in page and register with an email address and password. Public registration does not require an invitation or email/phone verification; each new user receives a separate workspace and is signed in immediately. Password-based login remains required. Existing invitation tokens remain supported for previously invited users. Sign in with the account email, or a legacy username for existing users. The trusted offline bootstrap/recovery commands remain available for operators. Apply migration `010_master_admin_email.sql` before using the first-admin form.
 
