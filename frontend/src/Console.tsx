@@ -37,7 +37,7 @@ const pages: {
   {
     id: "email",
     label: "Email verification",
-    icon: "mail",
+    icon: "message",
     description: "Verify email addresses through the EthioSMS API.",
     group: "Workspace",
   },
