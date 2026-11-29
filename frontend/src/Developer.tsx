@@ -185,6 +185,7 @@ export function Developer({
           <div className="doc-links">
             <div><strong>POST /api/v1/email/send</strong><p>Send a six-digit code. Requires <code>email:send</code> and an Idempotency-Key header.</p></div>
             <div><strong>POST /api/v1/email/verify</strong><p>Verify a code. Requires <code>email:verify</code>. Codes expire after five minutes and allow five attempts.</p></div>
+            <div><strong>GET /api/v1/email/usage</strong><p>View email verification counts separately from SMS quotas. Requires <code>usage:read</code>.</p></div>
           </div>
           <div className="code-window">
             <div><span>REQUEST · SEND CODE</span><span>JSON</span></div>
