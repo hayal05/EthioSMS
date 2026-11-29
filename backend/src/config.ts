@@ -66,10 +66,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const smtpValues=[env.EMAIL_SMTP_HOST,env.EMAIL_SMTP_USERNAME,env.EMAIL_SMTP_PASSWORD,env.EMAIL_FROM];
   const smtpConfigured=smtpValues.some(Boolean);
   if(smtpConfigured&&smtpValues.some(value=>!value))throw new Error('Email SMTP requires EMAIL_SMTP_HOST, EMAIL_SMTP_USERNAME, EMAIL_SMTP_PASSWORD and EMAIL_FROM');
+  if(smtpConfigured&&!otpSecret)throw new Error('OTP_SECRET is required when email verification is enabled');
   const emailSmtpPort=Number(env.EMAIL_SMTP_PORT??587);
   if(!Number.isInteger(emailSmtpPort)||emailSmtpPort<1||emailSmtpPort>65535)throw new Error('Invalid EMAIL_SMTP_PORT');
   if(env.EMAIL_SMTP_HOST&&!/^[a-zA-Z0-9.-]{1,253}$/.test(env.EMAIL_SMTP_HOST))throw new Error('Invalid EMAIL_SMTP_HOST');
-  if(env.EMAIL_FROM&&!/^[^\s@<>]+@[^\s@<>]+\\.[^\s@<>]+$/.test(env.EMAIL_FROM))throw new Error('Invalid EMAIL_FROM');
+  if(env.EMAIL_FROM&&!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(env.EMAIL_FROM))throw new Error('Invalid EMAIL_FROM');
   const token = env.READINESS_TOKEN;
   if (token && (token.length < 32 || token.trim() !== token || /\s/.test(token))) throw new Error('READINESS_TOKEN must be at least 32 characters without whitespace');
   if (nodeEnv === 'production' && !token) throw new Error('READINESS_TOKEN is required in production');
