@@ -21,6 +21,8 @@ const permissions = [
   "messages:read",
   "otp:request",
   "otp:verify",
+  "email:send",
+  "email:verify",
   "usage:read",
 ];
 const limitLabels: Record<string, string> = {
@@ -170,6 +172,32 @@ export function Developer({
       )}
       {page === "team" && team}
       {page === "docs" && <Docs />}
+      {page === "email" && (
+        <section className="accounts">
+          <div className="keys-heading">
+            <div>
+              <span className="keys-eyebrow">OPTIONAL DELIVERY SERVICE</span>
+              <h2>Email verification API</h2>
+              <p>Send one-time verification codes through your configured SMTP provider. SMS continues to work independently.</p>
+            </div>
+            <span className="key-badge active">API service</span>
+          </div>
+          <div className="doc-links">
+            <div><strong>POST /api/v1/email/send</strong><p>Send a six-digit code. Requires <code>email:send</code> and an Idempotency-Key header.</p></div>
+            <div><strong>POST /api/v1/email/verify</strong><p>Verify a code. Requires <code>email:verify</code>. Codes expire after five minutes and allow five attempts.</p></div>
+          </div>
+          <div className="code-window">
+            <div><span>REQUEST · SEND CODE</span><span>JSON</span></div>
+            <pre>{`curl -X POST '${location.origin}/api/v1/email/send' \\\n  -H 'Authorization: Bearer YOUR_API_KEY' \\\n  -H 'Content-Type: application/json' \\\n  -H 'Idempotency-Key: signup-user-123' \\\n  -d '{"to":"user@example.com","purpose":"signup"}'`}</pre>
+          </div>
+          <div className="code-window">
+            <div><span>REQUEST · VERIFY CODE</span><span>JSON</span></div>
+            <pre>{`curl -X POST '${location.origin}/api/v1/email/verify' \\\n  -H 'Authorization: Bearer YOUR_API_KEY' \\\n  -H 'Content-Type: application/json' \\\n  -d '{"verificationId":"VERIFICATION_ID","purpose":"signup","code":"123456"}'`}</pre>
+          </div>
+          <p className="form-hint">Email delivery is optional. Configure the SMTP environment variables on the EthioSMS server to enable it. Use the SMTP login and SMTP key from Brevo, not its general API key. Resend by calling the send endpoint again after the 60-second cooldown with a new idempotency key.</p>
+          {!selected && <Empty title="Select an application">Create an application and issue an API key with the email permissions to integrate this service.</Empty>}
+        </section>
+      )}
       {(page === "applications" || page === "keys" || page === "settings") && (
         <section className="accounts" aria-label="Developer applications">
           {page === "applications" && (
@@ -242,7 +270,7 @@ export function Developer({
               {issued && <div className="key-secret" role="status"><div className="key-secret-heading"><span className="key-secret-icon"><Icon name="shield" /></span><div><strong>Your new API key is ready</strong><small>Copy it now. The full key will not be shown again.</small></div></div><code>{issued}</code><div className="key-secret-actions"><button onClick={() => { void navigator.clipboard.writeText(issued).then(() => setCopiedKey(true)).catch(() => setNotice("Clipboard unavailable. Select and copy the key manually.")); }}><Icon name="copy" size={14} /> {copiedKey ? "Copied" : "Copy API key"}</button><button className="secondary" onClick={() => { setIssued(""); setCopiedKey(false); }}>Hide key</button></div></div>}
               <div className="key-list-heading"><div><h3>Your credentials</h3><p>Only the key prefix is displayed here.</p></div><span>{keys.length} {keys.length === 1 ? "key" : "keys"}</span></div>
               {keys.length ? <div className="key-table-wrap"><table className="key-table"><thead><tr><th scope="col">API key</th><th scope="col">Status</th><th scope="col" className="key-actions-heading">Actions</th></tr></thead><tbody>{keys.map((key) => <><tr className={`${key.revoked_at ? "is-revoked" : ""} ${expandedKeyId === key.id ? "is-expanded" : ""}`} key={key.id} onClick={() => setExpandedKeyId((current) => current === key.id ? null : key.id)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setExpandedKeyId((current) => current === key.id ? null : key.id); } }} tabIndex={0} aria-expanded={expandedKeyId === key.id} aria-label={`API key ${key.prefix}, ${key.revoked_at ? "revoked" : "active"}. Click to ${expandedKeyId === key.id ? "hide" : "view"} permissions`}><td data-label="API key"><div className="key-table-identity"><span className="key-item-icon"><Icon name="key" size={16} /></span><code>{key.prefix}••••••</code><span className="key-row-hint">{expandedKeyId === key.id ? "Hide permissions" : "View permissions"}</span></div></td><td data-label="Status"><span className={key.revoked_at ? "key-badge revoked" : "key-badge active"}>{key.revoked_at ? "Revoked" : "Active"}</span></td><td data-label="Actions" onClick={(event) => event.stopPropagation()}><div className="key-item-actions">{!key.revoked_at ? <><button className="secondary" disabled={busy} onClick={() => void act(async () => { const result = await api("/applications/" + selected + "/keys/" + key.id + "/rotate", "POST"); setIssued(result.apiKey); setCopiedKey(false); })}>Rotate</button><button className="key-revoke-button" disabled={busy} onClick={() => { if (window.confirm("Revoke this API key? Integrations using it will stop authenticating.")) void act(async () => { await api("/applications/" + selected + "/keys/" + key.id, "DELETE"); }); }}>Revoke</button></> : <span className="key-no-actions">No actions</span>}</div></td></tr>{expandedKeyId === key.id && <tr className="key-permissions-detail" key={`${key.id}-permissions`}><td colSpan={3}><div className="key-permissions-panel"><strong>Permissions</strong><div className="key-scopes">{key.scopes.length ? key.scopes.map((scope) => <span key={scope}>{scope}</span>) : <small>No permissions assigned</small>}</div></div></td></tr>}</>)}</tbody></table></div> : <Empty icon="key" title="No API keys yet">Create your first key to connect this application to EthioSMS.</Empty>}
-              {keyDialogOpen && <Modal title="Create an API key" description="Choose only the permissions this integration needs." onClose={() => setKeyDialogOpen(false)}><form className="key-create-form" onSubmit={(event) => { event.preventDefault(); void act(async () => { const result = await api("/applications/" + selected + "/keys", "POST", { scopes }); setIssued(result.apiKey); setCopiedKey(false); setKeyDialogOpen(false); }); }}><div className="key-create-context"><span><Icon name="box" size={16} /></span><div><small>APPLICATION</small><strong>{applications.find((item) => item.id === selected)?.name ?? "Selected application"}</strong></div></div><fieldset className="key-permission-grid"><legend>Permissions</legend>{permissions.map((permission) => <label className="key-permission-option" key={permission}><input type="checkbox" checked={scopes.includes(permission)} onChange={(event) => setScopes(event.target.checked ? [...scopes, permission] : scopes.filter((item) => item !== permission))} /><span><strong>{permission}</strong><small>{permission === "messages:send" ? "Send SMS messages" : permission === "messages:read" ? "Read message status and history" : permission === "otp:request" ? "Request one-time passwords" : permission === "otp:verify" ? "Verify one-time passwords" : "Read usage and quota information"}</small></span></label>)}</fieldset><p className="key-security-hint"><Icon name="shield" size={15} /> Follow least privilege: enable only what your integration requires.</p><div className="key-create-actions"><button type="button" className="secondary" onClick={() => setKeyDialogOpen(false)}>Cancel</button><button disabled={busy || !scopes.length}><Icon name="key" size={14} /> {busy ? "Creating…" : "Create API key"}</button></div></form></Modal>}
+              {keyDialogOpen && <Modal title="Create an API key" description="Choose only the permissions this integration needs." onClose={() => setKeyDialogOpen(false)}><form className="key-create-form" onSubmit={(event) => { event.preventDefault(); void act(async () => { const result = await api("/applications/" + selected + "/keys", "POST", { scopes }); setIssued(result.apiKey); setCopiedKey(false); setKeyDialogOpen(false); }); }}><div className="key-create-context"><span><Icon name="box" size={16} /></span><div><small>APPLICATION</small><strong>{applications.find((item) => item.id === selected)?.name ?? "Selected application"}</strong></div></div><fieldset className="key-permission-grid"><legend>Permissions</legend>{permissions.map((permission) => <label className="key-permission-option" key={permission}><input type="checkbox" checked={scopes.includes(permission)} onChange={(event) => setScopes(event.target.checked ? [...scopes, permission] : scopes.filter((item) => item !== permission))} /><span><strong>{permission}</strong><small>{permission === "messages:send" ? "Send SMS messages" : permission === "messages:read" ? "Read message status and history" : permission === "otp:request" ? "Request one-time passwords" : permission === "otp:verify" ? "Verify one-time passwords" : permission === "email:send" ? "Send email verification codes" : permission === "email:verify" ? "Verify email codes" : "Read usage and quota information"}</small></span></label>)}</fieldset><p className="key-security-hint"><Icon name="shield" size={15} /> Follow least privilege: enable only what your integration requires.</p><div className="key-create-actions"><button type="button" className="secondary" onClick={() => setKeyDialogOpen(false)}>Cancel</button><button disabled={busy || !scopes.length}><Icon name="key" size={14} /> {busy ? "Creating…" : "Create API key"}</button></div></form></Modal>}
             </>
           )}
           {admin && page === "applications" && (
