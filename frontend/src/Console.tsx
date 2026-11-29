@@ -5,6 +5,7 @@ export type Page =
   | "overview"
   | "messages"
   | "campaigns"
+  | "email"
   | "applications"
   | "keys"
   | "team"
@@ -31,6 +32,13 @@ const pages: {
     label: "Messages",
     icon: "message",
     description: "Send messages and follow their delivery status.",
+    group: "Workspace",
+  },
+  {
+    id: "email",
+    label: "Email verification",
+    icon: "mail",
+    description: "Verify email addresses through the EthioSMS API.",
     group: "Workspace",
   },
   {
