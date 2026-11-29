@@ -87,4 +87,4 @@ curl -X POST https://YOUR-HOST/api/v1/email/send \
  -d '{"to":"person@example.com","purpose":"signup"}'
 ```
 
-Email records are stored separately from SMS segment quotas. If SMTP is not configured, email endpoints return 503 and SMS endpoints continue to operate normally.
+GET `/api/v1/email/usage` requires `usage:read` and reports email verification counts separately from SMS segment quotas. If SMTP is not configured, the send and verify endpoints return 503 and SMS endpoints continue to operate normally.
