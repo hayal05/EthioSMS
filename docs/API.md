@@ -62,3 +62,29 @@ Cookie-authenticated management routes require `X-EthioSMS-Request: 1` for mutat
 
 ## Retention and old retries
 Message content/history expires under the configured retention policy. Opaque request identities are retained separately so replay after cleanup returns **410 Gone** instead of generating a duplicate SMS. Start a genuinely new business event with a new ID; never replace an uncertain old event merely to bypass 410. Use opaque event IDs, not phone numbers, employee names or other sensitive data in Idempotency-Key. Expired OTP request metadata likewise cannot be reused to generate a new challenge under the old event ID.
+
+
+## Email verification API (optional)
+
+Email delivery is an independent service alongside SMS. It remains disabled until SMTP is configured on the EthioSMS server. Configure `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT` (587), `EMAIL_SMTP_USERNAME`, `EMAIL_SMTP_PASSWORD` and `EMAIL_FROM`. For Brevo, use `smtp-relay.brevo.com`, your Brevo SMTP login, and an SMTP key (not the general API key). The SMTP connection uses STARTTLS.
+
+Issue an application API key with the two email permissions: `email:send` and `email:verify`.
+
+1. POST `/api/v1/email/send` with `email:send`, a unique `Idempotency-Key`, and `{ "to": "person@example.com", "purpose": "signup" }`.
+2. Save the returned `verificationId` and expiry with the user's pending action. EthioSMS sends a six-digit code to the address.
+3. POST `/api/v1/email/verify` with `email:verify` and `{ "verificationId": "UUID", "purpose": "signup", "code": "123456" }`.
+4. Proceed only when the response is `{ "verified": true }`. Verification is bound to the application, challenge and purpose; a code is single-use.
+
+Codes expire after five minutes, allow five attempts, and have a 60-second resend cooldown. A maximum of five codes per address per 15 minutes is enforced, in addition to per-IP and API-key request limits. To resend, call `/send` again after the cooldown with a new idempotency key. Email verification confirms access to the mailbox; it does not establish a person's legal identity.
+
+Example send:
+
+```sh
+curl -X POST https://YOUR-HOST/api/v1/email/send \
+ -H 'Authorization: Bearer YOUR_ETHIOSMS_KEY' \
+ -H 'Content-Type: application/json' \
+ -H 'Idempotency-Key: signup-user-123' \
+ -d '{"to":"person@example.com","purpose":"signup"}'
+```
+
+Email records are stored separately from SMS segment quotas. If SMTP is not configured, email endpoints return 503 and SMS endpoints continue to operate normally.
