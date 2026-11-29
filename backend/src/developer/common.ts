@@ -2,7 +2,7 @@ export class AccessError extends Error {
   constructor(public status:number, message:string) { super(message); }
 }
 export const uuid=(value:unknown):value is string=>typeof value==='string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value);
-export const scopes=['messages:send','messages:read','otp:request','otp:verify','usage:read'] as const;
+export const scopes=['messages:send','messages:read','otp:request','otp:verify','email:send','email:verify','usage:read'] as const;
 export type Scope=typeof scopes[number];
 export function validScopes(value:unknown):value is Scope[] {
   return Array.isArray(value) && value.length>0 && value.length<=scopes.length && new Set(value).size===value.length && value.every(item=>scopes.includes(item));
